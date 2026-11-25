@@ -53,13 +53,6 @@ export const insertIngress = async (
 
 //   return userInfoLive;
 // };
-export const getRecommendLiveList = async (roomName: string) => {
-  const res = await axios.get(
-    `${SERVER_URL}/live/live-recommend?roomName=${roomName}`,
-  );
-  return res.data;
-};
-
 export const getHomeTrendingLiveList = async () => {
   const res = await axios.get(`${SERVER_URL}/live/live-home`);
 

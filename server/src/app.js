@@ -6,7 +6,6 @@ import { Server } from "socket.io";
 import bodyParser from "body-parser";
 
 import { initializeSocket } from "./socket/index.js";
-import { sanctionChat } from "./sanction/sanction_chat.js";
 import { livekitWebhook } from "./live/live_duration.js";
 
 import { connectRedis } from "./config/redis.js";
@@ -32,7 +31,6 @@ app.use("/payment", paymentRouter);
 
 app.use(bodyParser.json());
 
-app.post("/sanction_chat", sanctionChat);
 app.use("/live", liveRouter);
 app.use("/ai", AIRouter);
 

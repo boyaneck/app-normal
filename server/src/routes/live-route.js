@@ -7,7 +7,6 @@ import { getRedisKeys } from "../live/redis-keys.js";
 import { liveWebhook } from "../live/live-webhook.js";
 import { getLiveAnalytics } from "../live/live-analytics.js";
 import { getHomeLiveList } from "../algorithm/live-home-list.js";
-import { getRecommendLiveList } from "../live/live-recommend.js";
 import { liveListNow } from "../live/live_list_now.js";
 import { endLive } from "../live/end-live.js";
 import { requireUser } from "../middlewares/require-user.js";
@@ -43,7 +42,6 @@ router.post("/live_getIn");
 //   express.raw({ type: "application/webhook+json" }),
 //   liveParticipantWebhook,
 // );
-router.get("/live-recommend", getRecommendLiveList);
 router.get("/live-home", getHomeLiveList);
 router.post("/live-analytics", getLiveAnalytics);
 // 메인 배너: 시청자 많은 방송 TOP 7 (프론트 getLiveListNow가 호출)
