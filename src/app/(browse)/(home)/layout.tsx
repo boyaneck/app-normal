@@ -14,7 +14,6 @@ const Layout = ({ children }: childrenProps) => {
     <div className="h-2/3 ">
       {/* <Navbar /> */}
       {children}
-      홈화면의 라이브중인 사람들의 목록 Layout
     </div>
   );
 };
