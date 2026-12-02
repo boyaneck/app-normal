@@ -6,12 +6,9 @@ import { LiveKitRoom } from "@livekit/components-react";
 import Video from "../_components/video";
 import useUserStore from "@/store/user";
 import ChatPage from "../../chat/chat-page";
-import { useQuery } from "@tanstack/react-query";
-import { getRecommendLiveList } from "@/api";
 import { useStreamingBarStore } from "@/store/bar-store";
 import axios from "axios";
 import { useLiveTimer } from "@/hooks/useLiveTimer";
-import LiveRecommendCard from "../_components/live-recommend-card";
 
 const LivePage = ({ params }: { params: { id: string } }) => {
   const search_params = useSearchParams();
@@ -26,11 +23,6 @@ const LivePage = ({ params }: { params: { id: string } }) => {
   //   queryKey: ["get_user_info_about_live"],
   //   queryFn: () => getUserInfoAboutLive(current_host_id),
   // });
-  const { data: recommendLiveList, error } = useQuery({
-    queryKey: ["recommendLiveList", current_host_id],
-    queryFn: () => getRecommendLiveList(current_host_id),
-  });
-  if (recommendLiveList) console.log("알고리즘 데이터 확인", recommendLiveList);
 
   const [show_streamer_info_bar, set_show_streamer_info_bar] = useState(false);
 
@@ -92,10 +84,6 @@ const LivePage = ({ params }: { params: { id: string } }) => {
     setIsFullScreen(!isFullScreen);
   };
 
-  const [slide_toggle, set_slide_toggle] = useState<boolean>(true);
-  const SlideToggle = () => {
-    set_slide_toggle((prev) => !prev);
-  };
   const liquidEase = {
     transitionTimingFunction: "cubic-bezier(0.25, 0.1, 0.25, 1)",
   };
@@ -134,67 +122,13 @@ const LivePage = ({ params }: { params: { id: string } }) => {
            h-full ml-4 rounded-xl border border-black
           `}
         >
-          <button
-            onClick={SlideToggle}
-            className="
-           group relative flex items-center justify-between
-             w-28 h-10 rounded-full p-1
-             bg-white/10 backdrop-blur-md
-             border border-white/20
-             shadow-[inset_0_2px_4px_rgba(0,0,0,0.05),_0_4px_10px_rgba(0,0,0,0.05)]
-             transition-all duration-300 active:scale-95
-          
-          "
-          >
-            <div
-              className={`absolute top-1 bottom-1 rounded-full
-            bg-gradient-to-b from-white to-white/90
-            shadow-[0_2px_5px_rgba(0,0,0,0.1),_inset_0_-1px_2px_rgba(0,0,0,0.05)]
-                transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]
-                w-[calc(50%-4px)]
-                ${slide_toggle ? "left-1" : "left-[calc(50%)]"}
-                group-active:w-[60%]`}
-            ></div>
-            <span
-              className={`relative z-10 w-1/2 text-center text-sm transition-colors duration-300
-      ${slide_toggle ? "font-bold text-gray-800" : "text-gray-500/70"}`}
-            >
-              채팅
-            </span>
-
-            <span
-              className={`relative z-10 w-1/2 text-center text-sm transition-colors duration-300
-      ${!slide_toggle ? "font-bold text-gray-800" : "text-gray-500/70"}`}
-            >
-              목록
-            </span>
-          </button>
-          <div
-            className={`
-            absolute top-10 left-0
-            w-full h-[calc(100%-2.5rem)] 
-            transition-transform duration-700 z-10 cubic-bezier(0.25, 0.1, 0.25, 1)
-            ${slide_toggle ? "translate-x-0" : "translate-x-full"} 
-          `}
-          >
+          <div className="absolute inset-0 z-10">
             <ChatPage
               current_host_nickname={current_host_nickname}
               current_host_id={current_host_id}
             />
           </div>
-          <div
-            className={`
-    absolute top-10 left-0
-    w-full h-[calc(100%-2.5rem)]
-    transition-transform duration-700 z-20
-    bg-gray-900
-    ${slide_toggle ? "translate-x-full" : "translate-x-0"}
-  `}
-          >
-            <LiveRecommendCard list={recommendLiveList || []} />
-          </div>
         </div>
-        {/*채팅과 라이브목록 슬라이드 */}
       </div>
 
       {/* <div>

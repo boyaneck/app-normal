@@ -6,7 +6,6 @@ import { Server } from "socket.io";
 import bodyParser from "body-parser";
 
 import { initializeSocket } from "./socket/index.js";
-import { sanctionChat } from "./sanction/sanction_chat.js";
 import { livekitWebhook } from "./live/live_duration.js";
 
 import { connectRedis } from "./config/redis.js";
@@ -32,11 +31,14 @@ app.use("/payment", paymentRouter);
 
 app.use(bodyParser.json());
 
-app.post("/sanction_chat", sanctionChat);
 app.use("/live", liveRouter);
 app.use("/ai", AIRouter);
 
 initializeSocket(server);
+
+app.get("/alive", (req, res) => {
+  res.status(200).send("ok");
+});
 
 /**
  * 서버 재시작 복구
@@ -50,14 +52,17 @@ const resumeLiveLoops = async () => {
     startCopilotLoop(roomName);
     startTimeseriesRecording(roomName);
   }
-  if (rooms.length) console.log(`[Resume] 방송 중인 ${rooms.length}개 방의 루프 복구`);
+  if (rooms.length)
+    console.log(`[Resume] 방송 중인 ${rooms.length}개 방의 루프 복구`);
 };
 
 const startServer = async () => {
   try {
     await connectRedis();
     server.listen(port, () => {});
-    resumeLiveLoops().catch((err) => console.error("[Resume] 루프 복구 실패:", err.message));
+    resumeLiveLoops().catch((err) =>
+      console.error("[Resume] 루프 복구 실패:", err.message),
+    );
   } catch (error) {
     console.error(
       "🔥 서버 시작에 실패했습니다. Redis URL 등 설정을 확인하세요:",

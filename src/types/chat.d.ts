@@ -55,15 +55,6 @@ export interface animated_heart {
 export interface heart {
   id: number;
 }
-export interface remove_message_props {
-  message: string;
-  is_visible: boolean;
-  avatar_url: string | undefined;
-  user_id: string;
-  user_nickname: string[] | undefined;
-  user_email: string;
-  reason?: string | null;
-}
 export interface id_props {
   id: number;
 }
@@ -72,23 +63,6 @@ export interface host_nickname_props {
   host_nickname?: string;
 }
 
-export interface handling_chat {
-  action: "kick_out" | "ban";
-  target_identity: string;
-  room_name: string;
-  duration_minutes: number;
-  reason: string;
-}
-
-export interface warning_chat {
-  user_id: string;
-  message: string;
-  user_nickname: string[] | undefined;
-  user_email: string;
-  reason: string;
-  // duration_type:''
-  // duration_value?:number
-}
 
 export interface animated_component_props {
   message: string;
@@ -97,13 +71,6 @@ export interface animated_component_props {
   user_id: string;
   user_nickname: string[] | undefined;
   user_email: string;
-  reason?: string | null;
-  selected_message_for_modal: remove_message_props | null;
-  set_selected_message_for_modal: React.Dispatch<
-    React.SetStateAction<remove_message_props | null>
-  >;
-  is_modal_open: boolean;
-  set_is_modal_open: React.Dispatch<React.SetStateAction<booelan>>;
 }
 
 // export interface chat_input_components_props {
@@ -120,17 +87,3 @@ export interface animated_component_props {
 //   message: string;
 //   set_message: React.Dispatch<React.SetStateAction<string>>;
 // }
-
-export interface chat_sanction_component_props {
-  set_is_modal_open: React.Dispatch<React.SetStateAction<boolean>>;
-  is_modal_open: boolean;
-  set_selected_message_for_modal: React.Dispatch<
-    React.SetStateAction<remove_message_props | null>
-  >;
-  selected_message_for_modal: remove_message_props | null;
-  selectWarningOption: (reason: string) => void;
-  set_selected_warning_reason: React.Dispatch<
-    React.SetStateAction<string | null>
-  >;
-  selected_warning_reason: string | null;
-}

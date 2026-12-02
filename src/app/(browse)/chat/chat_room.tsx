@@ -12,21 +12,13 @@ import Picker from "emoji-picker-react";
 import PaymentPage from "../_components/payment/payment";
 import useUserStore from "../../../store/user";
 import axios from "axios";
-import {
-  animated_heart,
-  chat_props,
-  heart,
-  remove_message_props,
-  warning_chat,
-} from "../../../types/chat";
+import { animated_heart, chat_props, heart } from "../../../types/chat";
 import { useSocketStore } from "@/store/socket-store";
 import { getChatInfo } from "@/api/chat";
 import clsx from "clsx";
-import { max_messages, option_data, sanction_duration } from "@/utils/chat";
 import { AnimatedHeart } from "./_components/animated_heart";
 import { AnimatedMessage } from "./_components/animated_message";
 import { ChatInput } from "./_components/chat_input";
-import ChatSanction from "./_components/chat_sanction";
 import { useSidebarStore, useStreamingBarStore } from "@/store/bar-store";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -49,14 +41,6 @@ const ChatRoom = ({ current_host_nickname, current_host_id }: Props) => {
   const [message_remove, set_message_remove] = useState(null);
   const [hearts, set_hearts] = useState<heart[]>([]); // 하트 목록 상태
 
-  const [selected_option, set_selected_option] = useState<string | null>(null);
-  const [option_is_selected, set_option_is_selected] = useState(false);
-  const [selected_warning_reason, set_selected_warning_reason] = useState<
-    string | null
-  >(null);
-  const [selected_message_for_modal, set_selected_message_for_modal] =
-    useState<remove_message_props | null>(null);
-  const [is_modal_open, set_is_modal_open] = useState(false);
   const [is_login_modal_open, set_is_login_modal_open] = useState(false);
   const [donation_burst, set_donation_burst] = useState(0);
   const [show_donation_burst, set_show_donation_burst] = useState(false);
@@ -72,15 +56,6 @@ const ChatRoom = ({ current_host_nickname, current_host_id }: Props) => {
       if (donation_burst_id_ref.current === id) set_show_donation_burst(false);
     }, 700);
   };
-  const onHandlerSelectOption = (reason: string) => {
-    if (selected_option === reason) {
-      set_selected_option(null);
-    }
-
-    set_selected_option(reason);
-    console.log("이유를 대라!!!!!!!!", reason);
-  };
-
   useEffect(() => {
     if (!socket) {
       connectSocket();
@@ -117,29 +92,6 @@ const ChatRoom = ({ current_host_nickname, current_host_id }: Props) => {
     set_message(e.target.value);
   };
 
-  const OnHandlerWarningUser = async ({
-    user_id,
-    user_nickname,
-    user_email,
-    message,
-    reason,
-  }: warning_chat) => {
-    const WARNING_USER_API_URL = process.env
-      .NEXT_PUBLIC_WARNING_USER_API_URL as string;
-    set_is_modal_open(true);
-    const payload = {
-      action: "warn",
-      user_id,
-      user_nickname,
-      user_email,
-      message,
-    };
-    try {
-      const response = await axios.post(WARNING_USER_API_URL, payload);
-      console.log("채팅 정지 관련 post", response);
-    } catch (error) {}
-  };
-
   const heartClick = () => {
     // 새로운 하트 추가
     const id = Date.now();
@@ -168,22 +120,6 @@ const ChatRoom = ({ current_host_nickname, current_host_id }: Props) => {
     }
   }, [receive_message_info]);
 
-  const selectWarningOption = (reason: string) => {
-    if (selected_warning_reason === reason) {
-      set_selected_warning_reason(null);
-    } else set_selected_warning_reason(reason);
-  };
-  const sendSanctionInfo = async () => {
-    alert("전송");
-    //HTTP POST 로 보내기기
-    try {
-      const response = await axios.post(
-        process.env.NEXT_PUBLIC_SANCTION_USER_API_URL as string,
-        // selected_message_for_modal()
-      );
-      console.log("채팅 정지 관련 post", response);
-    } catch (error) {}
-  };
   const [is_chat_active, set_is_chat_active] = useState(false); // 사라지는 중인지 상태
   useEffect(() => {
     const isChatActive = icon.includes("chat");
@@ -241,28 +177,11 @@ const ChatRoom = ({ current_host_nickname, current_host_id }: Props) => {
                 user_nickname={msg.userNickname}
                 user_id={msg.id}
                 user_email={msg.email}
-                selected_message_for_modal={selected_message_for_modal}
-                set_selected_message_for_modal={set_selected_message_for_modal}
-                is_modal_open={is_modal_open}
-                set_is_modal_open={set_is_modal_open}
               />
             );
           })}
         </div>
         {/* --채팅메세지 */}
-        {is_modal_open && (
-          //모달창
-
-          <ChatSanction
-            set_is_modal_open={set_is_modal_open}
-            is_modal_open={is_modal_open}
-            set_selected_message_for_modal={set_selected_message_for_modal}
-            selected_message_for_modal={selected_message_for_modal}
-            selectWarningOption={selectWarningOption}
-            set_selected_warning_reason={set_selected_warning_reason}
-            selected_warning_reason={selected_warning_reason}
-          />
-        )}
         {/* <div className=" absolute top-2 z-10  bg-red-400 border rounded-xl border-black w-4/5 h-10 flex items-center left-1/2 -translate-x-1/2 "></div> */}
       </div>
 
