@@ -24,6 +24,17 @@ export const finalizeLive = async (roomName, { reason = "unknown" } = {}) => {
   const keys = getRedisKeys(roomName);
   const lockKey = `live:${roomName}:finalize_lock`;
 
+
+ 
+  const checkOutRemainingViewers =async(keys.now)=>{
+
+  const joinTimes=await redis_client.hGetAll(keys.AVG_RATE)
+
+  const stayed =Object.entries(joinTimes).filter(([,joinedAt])=>now-parseInt(joinedAt,10) >= STAY_)
+
+  }
+
+    
   const locked = await redis_client.set(lockKey, reason, {
     NX: true,
     EX: FINALIZE_LOCK_SEC,
