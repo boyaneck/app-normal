@@ -8,7 +8,7 @@ import { generateLiveReport } from "./live-report.js";
 import { stopLiveSimulation, stretchStatsTime } from "./live-simulator.js";
 
 const FINALIZE_LOCK_SEC = 60;
-
+const STAY_THRESHOLD_SEC = 60;
 /**
  * 방송 종료 처리를 한 곳에 모은 함수
  *
@@ -24,23 +24,14 @@ export const finalizeLive = async (roomName, { reason = "unknown" } = {}) => {
   const keys = getRedisKeys(roomName);
   const lockKey = `live:${roomName}:finalize_lock`;
 
-
- 
-  const checkOutRemainingViewers =async(keys.now)=>{
-
-  const joinTimes=await redis_client.hGetAll(keys.AVG_RATE)
-
-  const stayed =Object.entries(joinTimes).filter(([,joinedAt])=>now-parseInt(joinedAt,10) >= STAY_)
-
-  }
-
-    
   const locked = await redis_client.set(lockKey, reason, {
     NX: true,
     EX: FINALIZE_LOCK_SEC,
   });
   if (!locked) {
-    console.log(`[Finalize] ${roomName} 이미 정리 중이거나 정리됨 → 건너뜀 (${reason})`);
+    console.log(
+      `[Finalize] ${roomName} 이미 정리 중이거나 정리됨 → 건너뜀 (${reason})`,
+    );
     return { result: "skipped" };
   }
 
@@ -54,7 +45,9 @@ export const finalizeLive = async (roomName, { reason = "unknown" } = {}) => {
   if (!startedAtStr) {
     // OBS 연결 전에 종료를 누른 경우(waiting) 등: 계산할 방송 데이터가 없다
     await setLiveStatus(roomName, LIVE_STATUS.READY);
-    console.log(`[Finalize] ${roomName} 방송 데이터 없음 → ready 로 되돌림 (${reason})`);
+    console.log(
+      `[Finalize] ${roomName} 방송 데이터 없음 → ready 로 되돌림 (${reason})`,
+    );
     return { result: "nothing" };
   }
 
@@ -65,7 +58,11 @@ export const finalizeLive = async (roomName, { reason = "unknown" } = {}) => {
     let stats = await collectLiveStats(roomName, startedAtStr);
     if (simulation) {
       // 실제 3분 방송 → 가상 3시간 방송으로 시간을 늘려서 저장
-      stats = stretchStatsTime(stats, parseInt(startedAtStr, 10), simulation.timeScale);
+      stats = stretchStatsTime(
+        stats,
+        parseInt(startedAtStr, 10),
+        simulation.timeScale,
+      );
     }
     const saved = await insertLiveStats(stats);
 
@@ -93,7 +90,18 @@ export const finalizeLive = async (roomName, { reason = "unknown" } = {}) => {
     return { result: "failed" };
   }
 };
-
+const checkOutRemainingViewers = async (keys, now) => {
+  const joinTimes = await redis_client.hGetAll(keys.AVG_RATE);
+  const remainingViewers = Object.entries(joinTimes)
+    .filter(
+      ([, joinedAt]) =>
+        now - parseInt(joinedAt, 10) >= STAY_THRESHOLD_SEC * 1000,
+    )
+    .map(([viewers]) => viewers);
+  if (remainingViewers.length > 0) {
+    await redis_client.sAdd(keys.STAY_MINUTE, remainingViewers);
+  }
+};
 /** Redis에 쌓인 방송 데이터를 live_stats 한 줄로 계산 (기존 room_finished 로직 그대로) */
 const collectLiveStats = async (roomName, startedAtStr) => {
   const keys = getRedisKeys(roomName);
@@ -103,7 +111,7 @@ const collectLiveStats = async (roomName, startedAtStr) => {
   const peakViewers = peakViewersStr ? parseInt(peakViewersStr, 10) : 0;
 
   const totalVisitors = await redis_client.sCard(keys.ALL_VISITORS);
-
+  await checkOutRemainingViewers(keys, Date.now());
   // 시청 지속률 (1분 이상 머문 사람 / 전체 방문자)
   const stayedViewers = await redis_client.sCard(keys.STAY_MINUTE);
   const retentionRate =
@@ -115,7 +123,9 @@ const collectLiveStats = async (roomName, startedAtStr) => {
     keys.STAY_MINUTE,
   ]);
   const intoChatRate =
-    stayedViewers > 0 ? (chattersWhoStayed.length / stayedViewers).toFixed(2) : "0";
+    stayedViewers > 0
+      ? (chattersWhoStayed.length / stayedViewers).toFixed(2)
+      : "0";
 
   const category = await redis_client.get(keys.CATEGORY);
   const durationMin = Math.round((Date.now() - startedAt) / 60000);
@@ -123,10 +133,16 @@ const collectLiveStats = async (roomName, startedAtStr) => {
   // 후원 통계
   const fundStr = await redis_client.get(keys.DONATION_TOTAL_AMOUNT);
   const donationCountStr = await redis_client.get(keys.DONATION_COUNT);
-  const donationUniqueUsers = await redis_client.sCard(keys.DONATION_UNIQUE_USERS);
+  const donationUniqueUsers = await redis_client.sCard(
+    keys.DONATION_UNIQUE_USERS,
+  );
 
   // 시계열 (차트용)
-  const viewerTimeseries = await redis_client.zRangeWithScores(keys.TIMESERIES, 0, -1);
+  const viewerTimeseries = await redis_client.zRangeWithScores(
+    keys.TIMESERIES,
+    0,
+    -1,
+  );
   const donationTimeseries = await redis_client.zRangeWithScores(
     keys.DONATION_TIMESERIES,
     0,
