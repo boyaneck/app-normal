@@ -34,6 +34,7 @@ export const getMetrics = async (roomName) => {
     windowStart,
     now,
   );
+
   const donationCount = await redis_client.zCount(
     keys.DONATION_TIMESERIES,
     windowStart,
