@@ -2,7 +2,6 @@ import { redis_client } from "../config/redis.js";
 import { getRedisKeys } from "../live/redis-keys.js";
 import { getSupabase } from "../config/supabase.js";
 import { getPaymentInfoFromPortOne } from "./portone-client.js";
-import { detectDonationSpike } from "./donation-spike-detector.js";
 
 const pendingKey = (paymentId) => `payment:pending:${paymentId}`;
 
@@ -115,9 +114,6 @@ export const saveDonation = async (hostId, paymentInfo) => {
   if (error) {
     console.error("[saveDonation] Supabase 저장 실패:", error.message);
   }
-
-  // 스파이크 감지
-  await detectDonationSpike(hostId, paymentInfo.amount);
 
   return donationInfo;
 };

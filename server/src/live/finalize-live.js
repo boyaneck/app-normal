@@ -196,7 +196,6 @@ const clearLiveRedis = async (roomName) => {
     keys.DONATION_UNIQUE_USERS,
     keys.CHAT_UNIQUE_USERS,
     keys.CHAT_TIMESERIES,
-    keys.HIGHLIGHTS,
     // 채팅 히스토리도 비운다: 남겨두면 다음 방송의 코파일럿이 지난 방송 채팅을 분석하게 됨
     keys.MSG,
   ];
