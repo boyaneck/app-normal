@@ -1,5 +1,7 @@
 import { type NextRequest } from "next/server";
 import { updateSession } from "@/utils/supabase_middleware";
+import { SkinTonePickerLocation } from "emoji-picker-react";
+import { Banknote } from "lucide-react";
 
 export async function middleware(request: NextRequest) {
   return await updateSession(request);

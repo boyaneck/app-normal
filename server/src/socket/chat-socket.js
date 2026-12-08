@@ -1,6 +1,5 @@
 import { redis_client } from "../config/redis.js";
 import { getRedisKeys } from "../live/redis-keys.js";
-import { detectChatSpike } from "../chat/chat-spike-detector.js";
 
 /**
  * [확장성 설계]
@@ -61,15 +60,12 @@ const persistMessage = async (hostId, safeMsg) => {
     await redis_client.sAdd(keys.CHAT_UNIQUE_USERS, safeMsg.id);
     await redis_client.expire(keys.CHAT_UNIQUE_USERS, TTL);
 
-    // 3. 채팅 시계열 Sorted Set (스파이크 감지용)
+    // 3. 채팅 시계열 Sorted Set (코파일럿 sense/metric.js의 급증 감지용)
     await redis_client.zAdd(keys.CHAT_TIMESERIES, {
       score: now,
       value: JSON.stringify({ userId: safeMsg.id, msgId: safeMsg.msgId }),
     });
     await redis_client.expire(keys.CHAT_TIMESERIES, TTL);
-
-    // 4. 채팅 스파이크 감지
-    await detectChatSpike(hostId);
   } catch (error) {
     // Redis 저장 실패해도 채팅은 이미 broadcast 완료 — 로그만 남김
     console.error("[Chat] Redis 저장 실패 (broadcast는 정상):", error.message);

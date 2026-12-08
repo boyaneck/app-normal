@@ -12,7 +12,6 @@ export const getRedisKeys = (roomName) => ({
   REVISIT: `live:${roomName}:revisit`,
   CATEGORY: `live:${roomName}:category`,
   TIMESERIES: `live:${roomName}:timeseries`,
-  HIGHLIGHTS: `live:${roomName}:highlights`,
   DONATION: `live:${roomName}:donation`,
   DONATION_TOTAL_AMOUNT: `live:${roomName}:donation:total`,
   DONATION_COUNT: `live:${roomName}:donation:count`,
