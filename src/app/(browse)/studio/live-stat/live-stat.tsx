@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getLiveStatsWeek } from "@/api/live";
 import { PostLiveStats, ChatMessage } from "@/types/live";
 import AIReportCard from "./ai-report";
+import { AISparkIcon, AI_ICON_BOX_STYLE, AI_ICON_COLOR } from "./ai-icon";
 
 const DAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -370,26 +371,13 @@ const LiveStats = ({
                       }}
                       className={`flex items-end gap-2 ${msg.role === "user" ? "flex-row-reverse" : "flex-row"}`}
                     >
-                      {/* AI 아바타 — Gemini 아이콘 */}
+                      {/* AI 아바타 — stat card의 AI 버튼과 같은 아이콘 */}
                       {msg.role === "ai" && (
                         <div
-                          className="w-7 h-7 rounded-lg flex-shrink-0 mb-0.5 flex items-center justify-center"
-                          style={{
-                            background:
-                              "linear-gradient(135deg, #4285F4, #1a56c4)",
-                          }}
+                          className="w-7 h-7 rounded-xl flex-shrink-0 mb-0.5 flex items-center justify-center"
+                          style={AI_ICON_BOX_STYLE}
                         >
-                          <svg
-                            width="15"
-                            height="15"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                          >
-                            <path
-                              d="M12 2C11.5 6.5 9.5 9.5 2 12C9.5 14.5 11.5 17.5 12 22C12.5 17.5 14.5 14.5 22 12C14.5 9.5 12.5 6.5 12 2Z"
-                              fill="white"
-                            />
-                          </svg>
+                          <AISparkIcon />
                         </div>
                       )}
                       {/* 말풍선 */}
@@ -428,23 +416,10 @@ const LiveStats = ({
                       className="flex items-end gap-2"
                     >
                       <div
-                        className="w-7 h-7 rounded-lg flex-shrink-0 mb-0.5 flex items-center justify-center"
-                        style={{
-                          background:
-                            "linear-gradient(135deg, #4285F4, #1a56c4)",
-                        }}
+                        className="w-7 h-7 rounded-xl flex-shrink-0 mb-0.5 flex items-center justify-center"
+                        style={AI_ICON_BOX_STYLE}
                       >
-                        <svg
-                          width="15"
-                          height="15"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                        >
-                          <path
-                            d="M12 2C11.5 6.5 9.5 9.5 2 12C9.5 14.5 11.5 17.5 12 22C12.5 17.5 14.5 14.5 22 12C14.5 9.5 12.5 6.5 12 2Z"
-                            fill="white"
-                          />
-                        </svg>
+                        <AISparkIcon />
                       </div>
                       <div
                         className="px-4 py-2.5 flex gap-1 items-center"
@@ -516,10 +491,7 @@ const LiveStats = ({
                         exit={{ opacity: 0, scale: 0.7 }}
                         onClick={handleChatSend}
                         className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0"
-                        style={{
-                          background:
-                            "linear-gradient(135deg, #7c6aff, #5b4adf)",
-                        }}
+                        style={{ background: AI_ICON_COLOR }}
                       >
                         <svg
                           width="10"

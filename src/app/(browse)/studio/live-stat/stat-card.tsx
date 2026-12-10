@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { AISparkIcon, AI_ICON_BOX_STYLE } from "./ai-icon";
 
 interface StatCardProps {
   title: string;
@@ -161,19 +162,9 @@ const StatCard = ({
             {/* AI 아이콘 */}
             <div
               className="w-7 h-7 rounded-xl flex items-center justify-center overflow-hidden"
-              style={{
-                background: "white",
-                border: "0.5px solid rgba(56,189,248,0.2)",
-                boxShadow: "0 1px 6px rgba(14,165,233,0.12)",
-              }}
+              style={AI_ICON_BOX_STYLE}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M12 2C11.5 6.5 9.5 9.5 2 12C9.5 14.5 11.5 17.5 12 22C12.5 17.5 14.5 14.5 22 12C14.5 9.5 12.5 6.5 12 2Z"
-                  fill="#38bdf8"
-                />
-                <circle cx="19.5" cy="4.5" r="2.2" fill="#0ea5e9" />
-              </svg>
+              <AISparkIcon />
               {/* 거울 햇빛 훑는 효과 */}
               <div
                 className="animate-sweep pointer-events-none"
