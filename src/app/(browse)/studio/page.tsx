@@ -2,7 +2,6 @@
 import dynamic from "next/dynamic";
 import React, { Suspense, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { StudioAIInput } from "./_components/AI-input";
 import LiveStat, { MiniCardInfo } from "./live-stat/live-stat";
 import useUserStore from "@/store/user";
 import { ChatMessage } from "@/types/live";
@@ -204,12 +203,9 @@ const StudioPageContent = () => {
 
       <div className="flex-1 h-full overflow-y-auto pb-[160px]">
         {TabContents[activeTab] || renderLiveStat()}
-        {selectedCardIndex === null && activeTab === "liveStat" && (
-          <StudioAIInput onSend={onChatAISendMsg} />
-        )}
       </div>
 
-      {/* ===== 미니 카드 오버레이 (AI 입력창 위) ===== */}
+      {/* ===== 미니 카드 오버레이 (AI 채팅 화면 하단) ===== */}
       <AnimatePresence>
         {miniCards.length > 0 && activeTab === "liveStat" && (
           <motion.div
@@ -234,16 +230,24 @@ const StudioPageContent = () => {
                     damping: 26,
                     delay: i * 0.05,
                   }}
-                  whileHover={{ scale: 1.06, y: -2 }}
-                  whileTap={{ scale: 0.97 }}
+                  // hover/tap은 등장 애니메이션의 delay를 물려받지 않도록 전환을 따로 준다
+                  whileHover={{
+                    scale: 1.06,
+                    y: -2,
+                    transition: { type: "spring", stiffness: 400, damping: 25 },
+                  }}
+                  whileTap={{
+                    scale: 0.97,
+                    transition: { type: "spring", stiffness: 500, damping: 30 },
+                  }}
                   onClick={() => handleCardSelect(card.index, allCards)}
                   onMouseEnter={() => setHoveredMiniCard(card.index)}
                   onMouseLeave={() => setHoveredMiniCard(null)}
-                  className="flex flex-col items-center px-4 py-2.5 rounded-xl min-w-[88px] bg-white/80 backdrop-blur-xl transition-all duration-200"
+                  // transform은 framer-motion이 담당 → CSS 전환은 테두리·그림자에만 (transition-all이면 둘이 충돌해 끊김)
+                  className="flex flex-col items-center px-4 py-2.5 rounded-xl min-w-[88px] bg-white/80 backdrop-blur-xl transition-[border-color,box-shadow] duration-200"
                   style={{
-                    border: isHovered
-                      ? `1px solid ${color}99`
-                      : "0.5px solid rgba(0,0,0,0.08)",
+                    // 두께는 고정하고 색만 바꾼다 (두께가 바뀌면 카드 크기가 튐)
+                    border: `1px solid ${isHovered ? `${color}99` : "rgba(0,0,0,0.08)"}`,
                     boxShadow: isHovered
                       ? `0 4px 20px ${color}22, inset 0 1px 0 rgba(255,255,255,0.9)`
                       : "0 2px 16px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.9)",
