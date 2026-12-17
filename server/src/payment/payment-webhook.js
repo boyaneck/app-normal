@@ -115,7 +115,7 @@ export const paymentWebhook = async (req, res) => {
 };
 
 // 클라이언트 → 서버 결제 사전등록 핸들러 (결제창을 열기 직전에 프론트에서 호출)
-// hostId를 여기서 Redis에 고정해두고, 이후 검증(verify/webhook)에서는 이 값만 신뢰한다
+// hostId를 여기서 Redis에 고정해두고, 이후 웹훅 검증에서는 이 값만 신뢰한다
 export const handlePrepare = async (req, res) => {
   try {
     const { paymentId, hostId } = req.body;
@@ -132,26 +132,5 @@ export const handlePrepare = async (req, res) => {
   } catch (error) {
     console.error("[handlePrepare] 에러:", error.message);
     res.status(500).json({ success: false, msg: "결제 사전등록 중 오류 발생" });
-  }
-};
-
-// 클라이언트 → 서버 결제 검증 핸들러 (결제창 성공 콜백 이후 프론트에서 호출)
-export const handleVerify = async (req, res) => {
-  try {
-    const { paymentId } = req.body;
-
-    if (!paymentId) {
-      return res.status(400).json({
-        success: false,
-        msg: "필수 값 누락 (paymentId)",
-      });
-    }
-
-    const result = await processPayment({ paymentId });
-
-    res.status(result.success ? 200 : 400).json(result);
-  } catch (error) {
-    console.error("[handleVerify] 에러:", error.message);
-    res.status(500).json({ success: false, msg: "결제 검증 중 오류 발생" });
   }
 };
