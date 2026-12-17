@@ -386,11 +386,11 @@ const LiveStats = ({
                         style={
                           msg.role === "user"
                             ? {
-                                background:
-                                  "linear-gradient(135deg, #7c6aff, #5b4adf)",
+                                // 전송 버튼과 같은 색 (AI 로고 색)
+                                background: AI_ICON_COLOR,
                                 color: "rgba(255,255,255,0.95)",
                                 borderRadius: "18px 18px 4px 18px",
-                                boxShadow: "0 2px 12px rgba(92,74,223,0.25)",
+                                boxShadow: "0 2px 12px rgba(56,189,248,0.25)",
                               }
                             : {
                                 background: "rgba(255,255,255,0.75)",
