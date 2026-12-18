@@ -257,7 +257,7 @@ const tick = async (roomName, state) => {
     multi.sAdd(keys.CHAT_UNIQUE_USERS, chatters);
   }
 
-  // 3) 후원 (payment-service.js의 saveDonation이 쓰는 Redis 키와 같다. DB에는 쓰지 않음)
+  // 3) 후원 (payment-service.js의 recordLiveDonationStats가 쓰는 Redis 키와 같다. DB에는 쓰지 않음)
   state.donationCarry += phase.donationsPerMin;
   const donationCount = Math.floor(state.donationCarry);
   state.donationCarry -= donationCount;

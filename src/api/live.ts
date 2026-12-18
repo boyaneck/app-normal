@@ -208,7 +208,8 @@ export const getTopSupporters = async (hostId: string | undefined) => {
   const { data, error } = await supabaseForClient
     .from("payments")
     .select("user_nickname, amount")
-    .eq("host_id", hostId);
+    .eq("host_id", hostId)
+    .eq("status", "PAID"); // READY(결제창만 열고 나간 것)는 제외
 
   if (error) throw new Error(error.message);
   if (!data || data.length === 0) return [];
@@ -240,6 +241,7 @@ export const getWeeklyDonations = async (hostId: string | undefined) => {
     .from("payments")
     .select("amount, paid_at")
     .eq("host_id", hostId)
+    .eq("status", "PAID")
     .gte("paid_at", weekAgo.toISOString());
 
   if (error) {

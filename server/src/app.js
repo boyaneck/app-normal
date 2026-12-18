@@ -15,6 +15,7 @@ import paymentRouter from "./routes/payment-route.js";
 import { getLiveRoomNames } from "./live/live-status.js";
 import { startCopilotLoop } from "./copilot/loop.js";
 import { startTimeseriesRecording } from "./live/timeseries.js";
+import { startPaymentReconcile } from "./payment/payment-reconcile.js";
 // import routes from "./routes.js"; // .js 확장자 추가
 
 // ES 모듈에는 __dirname이 없으므로 아래와 같이 정의합니다.
@@ -63,6 +64,8 @@ const startServer = async () => {
     resumeLiveLoops().catch((err) =>
       console.error("[Resume] 루프 복구 실패:", err.message),
     );
+    // 웹훅이 누락된 결제(READY로 남은 것)를 주기적으로 PortOne에 재조회해 채운다
+    startPaymentReconcile();
   } catch (error) {
     console.error(
       "🔥 서버 시작에 실패했습니다. Redis URL 등 설정을 확인하세요:",

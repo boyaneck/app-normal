@@ -99,17 +99,8 @@ const PaymentPage = ({
         return;
       }
 
-      const { data } = await axios.post(
-        `${process.env.NEXT_PUBLIC_SERVER_URL}/payment/verify`,
-        { paymentId },
-      );
-
-      if (!data.success) {
-        set_error(data.msg ?? "결제 검증에 실패했습니다.");
-        return;
-      }
-
-      console.log("후원 완료:", data);
+      // 결제 기록은 PortOne 웹훅이 서버에서 처리한다 (클라이언트는 결과만 표시)
+      console.log("후원 완료:", paymentId);
       closeModal();
     } catch (error) {
       console.error("결제 처리 중 오류:", error);
