@@ -5,7 +5,7 @@ const RECENT_MS = 60 * 1000;
 
 /**
  * 후원 급증 맥락: 최근 1분 후원자 닉네임과 금액
- * payment-service.js의 saveDonation이 keys.DONATION 리스트에 쌓아둔 값을 읽는다.
+ * payment-service.js의 recordLiveDonationStats가 keys.DONATION 리스트에 쌓아둔 값을 읽는다.
  */
 export const makeDonationContext = async (roomName) => {
   const keys = getRedisKeys(roomName);

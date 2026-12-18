@@ -40,21 +40,6 @@ const verifyWebhookSignature = (req) => {
     .update(signedContent)
     .digest("base64");
 
-  // 임시 진단 로그 — 원인 찾으면 지울 것
-  console.log("[Webhook][진단]", {
-    secretLength: secret.length,
-    secretPrefix: secret.slice(0, 6),
-    contentType: req.headers["content-type"],
-    contentEncoding: req.headers["content-encoding"] ?? null,
-    transferEncoding: req.headers["transfer-encoding"] ?? null,
-    bodyByteLength: req.body.length,
-    bodyIsBuffer: Buffer.isBuffer(req.body),
-    bodyPreview: req.body.toString("utf-8").slice(0, 200),
-    webhookId,
-    webhookTimestamp,
-    signedContentPreview: signedContent.slice(0, 200),
-  });
-
   // webhook-signature 헤더는 "v1,<base64sig> v1,<base64sig2> ..." 형태(키 롤오버 대비 복수 개일 수 있음)
   const isValid = signatureHeader
     .split(" ")
@@ -71,51 +56,54 @@ const verifyWebhookSignature = (req) => {
       }
     });
 
+  // 올바른 서명(expectedSig)은 로그에 남기지 않는다: 로그를 본 사람이 위조 본문의 진짜 서명을 얻게 됨
   if (!isValid) {
-    console.error("[Webhook] 서명검증 실패 원인: 시그니처 불일치", {
-      expectedSig,
-      receivedHeader: signatureHeader,
-    });
+    console.error("[Webhook] 서명검증 실패 원인: 시그니처 불일치", { webhookId });
   }
 
   return isValid;
 };
 
-// PortOne → 서버 웹훅 핸들러 (Transaction.Paid 등)
+/**
+ * PortOne → 서버 웹훅 핸들러
+ * 응답은 처리가 끝난 뒤에 보낸다 (PortOne은 2xx를 받기 전까지 재전송한다)
+ *   401: 서명/타임스탬프 불일치 (위조 요청)
+ *   200: 처리 완료 · 이미 처리됨 · 관심 없는 이벤트 · 우리 기록에 없는 결제
+ *   500: DB/PortOne 일시 오류 → PortOne 재전송을 받아 다시 처리
+ */
 export const paymentWebhook = async (req, res) => {
-  // console.log("웹훅 이벤트 옴 ", req);
   if (!verifyWebhookSignature(req)) {
-    console.error("[Webhook] 서명 검증 실패");
     return res.status(401).json({ success: false, msg: "Unauthorized" });
   }
 
-  // 즉시 200 응답 (포트원 재전송 방지)
-  res.status(200).json({ success: true, msg: "webhook 수신 완료" });
-  console.log("verifywebhook은 통과");
-  // 비동기 결제 처리 (응답 이후)
+  let body;
   try {
-    const body = JSON.parse(req.body.toString("utf-8"));
-    console.log("[Webhook] 수신 body 원본:", JSON.stringify(body, null, 2));
+    body = JSON.parse(req.body.toString("utf-8"));
+  } catch {
+    return res.status(400).json({ success: false, msg: "Invalid body" });
+  }
 
-    if (body.type && body.type !== "Transaction.Paid") {
-      console.log(`[Webhook] ${body.type} 이벤트 — 처리 스킵`);
-      return;
-    }
+  if (body.type !== "Transaction.Paid") {
+    return res.status(200).json({ success: true, msg: "ignored" });
+  }
 
-    const paymentId = body.data?.paymentId;
-    if (!paymentId) return;
+  const paymentId = body.data?.paymentId;
+  if (!paymentId) {
+    return res.status(400).json({ success: false, msg: "paymentId 없음" });
+  }
 
-    // hostId는 processPayment 내부(verifyPayment)에서 사전등록 레코드로 얻는다
-    const result = await processPayment({ paymentId });
-
-    console.log("[Webhook] 결제 처리 완료:", result);
+  try {
+    const result = await processPayment(paymentId);
+    console.log(`[Webhook] ${paymentId} → ${result.status}`);
+    return res.status(200).json({ success: true, status: result.status });
   } catch (error) {
-    console.error("[Webhook] 비동기 처리 에러:", error.message);
+    console.error(`[Webhook] ${paymentId} 처리 실패 (PortOne 재전송 대기):`, error.message);
+    return res.status(500).json({ success: false, msg: "처리 실패" });
   }
 };
 
 // 클라이언트 → 서버 결제 사전등록 핸들러 (결제창을 열기 직전에 프론트에서 호출)
-// hostId를 여기서 Redis에 고정해두고, 이후 웹훅 검증에서는 이 값만 신뢰한다
+// hostId를 payments에 READY 줄로 고정해두고, 이후 웹훅 처리에서는 이 값만 신뢰한다
 export const handlePrepare = async (req, res) => {
   try {
     const { paymentId, hostId } = req.body;
@@ -127,7 +115,10 @@ export const handlePrepare = async (req, res) => {
       });
     }
 
-    await preparePayment(paymentId, hostId);
+    const result = await preparePayment(paymentId, hostId);
+    if (!result.ok) {
+      return res.status(400).json({ success: false, msg: result.msg });
+    }
     res.status(200).json({ success: true });
   } catch (error) {
     console.error("[handlePrepare] 에러:", error.message);
