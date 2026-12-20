@@ -1,7 +1,8 @@
 import { redis_client } from "../config/redis.js";
 import { insertLiveStats } from "../api/live.js";
 import { getRedisKeys } from "./redis-keys.js";
-import { LIVE_STATUS, setLiveStatus } from "./live-status.js";
+import { LIVE_STATUS, getLiveInfo, setLiveStatus } from "./live-status.js";
+import { reconcileLivePayments } from "../payment/payment-reconcile.js";
 import { stopTimeseriesRecording } from "./timeseries.js";
 import { stopCopilotLoop } from "../copilot/loop.js";
 import { generateLiveReport } from "./live-report.js";
@@ -49,6 +50,17 @@ export const finalizeLive = async (roomName, { reason = "unknown" } = {}) => {
       `[Finalize] ${roomName} 방송 데이터 없음 → ready 로 되돌림 (${reason})`,
     );
     return { result: "nothing" };
+  }
+
+  // 웹훅이 늦거나 실패한 이 방송의 결제(READY)를 PortOne에 재조회해 채운다.
+  // 상태를 ending으로 바꾸기 "전에" 해야 processPayment가 아직 live로 보고 Redis에도 기록 → 종료 통계에 포함된다.
+  // 대사가 실패해도 종료 처리는 계속한다 (READY는 서버 시작 시 대사/PortOne 재전송으로 다시 처리됨)
+  try {
+    const liveInfo = await getLiveInfo(roomName);
+    const liveStartedAt = liveInfo?.started_at ?? parseInt(startedAtStr, 10);
+    await reconcileLivePayments(roomName, liveStartedAt);
+  } catch (err) {
+    console.error(`[Finalize] ${roomName} 결제 대사 실패 (종료는 계속):`, err.message);
   }
 
   await setLiveStatus(roomName, LIVE_STATUS.ENDING);
