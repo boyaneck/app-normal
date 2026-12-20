@@ -2,7 +2,10 @@ import { COPILOT_CONFIG } from "./config.js";
 import { getMetrics, resetRoomMetrics } from "./sense/metric.js";
 import { decide, resetRoomDecision } from "./decide/decision.js";
 import { makeChatContext } from "./context/chat-context.js";
-import { makeDonationContext, makeViewerContext } from "./context/event-context.js";
+import {
+  makeDonationContext,
+  makeViewerContext,
+} from "./context/event-context.js";
 import { setupGROQIntention } from "./act/setup-intention.js";
 import { generateLine } from "./act/generate-line.js";
 import { getRecentLines, pushLine, resetHistory } from "./act/history.js";
@@ -26,7 +29,8 @@ export const observe = async (roomName) => {
   const intention = setupGROQIntention({
     event,
     chat: event.metric === "chat" ? await makeChatContext(roomName) : null,
-    donation: event.metric === "donation" ? await makeDonationContext(roomName) : null,
+    donation:
+      event.metric === "donation" ? await makeDonationContext(roomName) : null,
     viewer: event.metric === "viewer" ? makeViewerContext(event) : null,
   });
   if (!intention) return; // 말할 거리가 없으면 LLM을 부르지 않는다
@@ -36,7 +40,10 @@ export const observe = async (roomName) => {
 
   pushLine(roomName, line);
   const insightId = await saveInsight({ roomName, event, intention, line });
-  sendCopilotInsightToHost({ hostID: roomName, insight: { id: insightId, line } });
+  sendCopilotInsightToHost({
+    hostID: roomName,
+    insight: { id: insightId, line },
+  });
 
   console.log(`[INTERVENE] ${roomName}`, {
     metric: event.metric,
@@ -58,7 +65,9 @@ export const startCopilotLoop = (roomName) => {
     if (runningRooms.has(roomName)) return;
     runningRooms.add(roomName);
     observe(roomName)
-      .catch((err) => console.error(`[Copilot] ${roomName} observe 오류:`, err.message))
+      .catch((err) =>
+        console.error(`[Copilot] ${roomName} observe 오류:`, err.message),
+      )
       .finally(() => runningRooms.delete(roomName));
   }, COPILOT_CONFIG.OBSERVE_INTERVAL_MS);
 

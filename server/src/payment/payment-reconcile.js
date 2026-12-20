@@ -3,57 +3,64 @@ import { processPayment } from "./payment-service.js";
 
 /**
  * 대사(reconciliation) — 웹훅이 끝내 안 온 결제를 채운다
- * (서버가 오래 꺼져 PortOne 재전송이 다 실패했거나, 웹훅 URL 설정이 틀린 경우)
+ * READY 줄을 PortOne에 재조회해서, PAID면 웹훅과 같은 processPayment로 처리한다.
+ * (웹훅과 동시에 돌아도 UPDATE ... WHERE status='READY' 덕분에 한 번만 처리된다)
  *
- * 만든 지 10분이 넘었고 24시간이 안 된 READY 줄을 PortOne에 재조회해서,
- * PAID면 웹훅과 같은 processPayment로 처리한다.
- * - 10분: 아직 결제창에서 결제 중인 사람을 건드리지 않기 위한 여유
- * - 24시간: 결제창만 열고 나간 READY가 쌓여도 매번 전부 재조회하지 않도록
- * - 웹훅과 동시에 돌아도 UPDATE ... WHERE status='READY' 덕분에 한 번만 처리된다
+ * 언제 도나:
+ *  1) 방송 종료 시 (finalize, 상태를 ending으로 바꾸기 직전)
+ *     → 그 방송의 READY 전부. 아직 live 상태라 복구된 결제가 Redis에도 기록되어 종료 통계에 포함된다.
+ *  2) 서버 시작 시 1회
+ *     → 최근 24시간 READY. 방송 종료 때 서버가 꺼져 있었거나, 오래 다운돼 PortOne 재전송까지 놓친 경우.
+ *
+ * 주기적으로(예: 5분마다) 돌리지 않는 이유: 결제창만 열고 닫은 READY는 PortOne에 결제가 없어서
+ * 계속 READY로 남는데, 이걸 매번 다시 조회하는 건 낭비다.
  */
-const MIN_AGE_MS = 10 * 60 * 1000;
-const MAX_AGE_MS = 24 * 60 * 60 * 1000;
-const INTERVAL_MS = 5 * 60 * 1000;
-const BATCH_LIMIT = 50;
+const STARTUP_WINDOW_MS = 24 * 60 * 60 * 1000;
+const BATCH_LIMIT = 100;
 
-let running = false;
+const reconcileRows = async (rows, label) => {
+  let paid = 0;
+  for (const { payment_id } of rows) {
+    try {
+      const result = await processPayment(payment_id);
+      if (result.status === "paid") paid++;
+    } catch (err) {
+      // PortOne/DB 일시 오류 → READY 그대로 둔다 (다음 대사나 PortOne 재전송에서 다시 처리)
+      console.error(`[Reconcile:${label}] ${payment_id} 확인 실패:`, err.message);
+    }
+  }
+  if (paid > 0) console.log(`[Reconcile:${label}] 웹훅 누락 결제 ${paid}건 복구`);
+  return paid;
+};
 
-export const reconcilePayments = async () => {
-  if (running) return; // 이전 대사가 아직 안 끝났으면 건너뜀
-  running = true;
+// 방송 종료 시: 그 방송(host_id + live_started_at)의 READY 전부
+export const reconcileLivePayments = async (hostId, liveStartedAt) => {
+  const { data, error } = await getSupabase()
+    .from("payments")
+    .select("payment_id")
+    .eq("host_id", hostId)
+    .eq("live_started_at", new Date(liveStartedAt).toISOString())
+    .eq("status", "READY")
+    .limit(BATCH_LIMIT);
+
+  if (error) throw new Error(`방송 READY 조회 실패: ${error.message}`);
+  return reconcileRows(data ?? [], "finalize");
+};
+
+// 서버 시작 시: 최근 24시간 READY
+export const reconcileOnStartup = async () => {
   try {
-    const now = Date.now();
     const { data, error } = await getSupabase()
       .from("payments")
       .select("payment_id")
       .eq("status", "READY")
-      .lt("created_at", new Date(now - MIN_AGE_MS).toISOString())
-      .gt("created_at", new Date(now - MAX_AGE_MS).toISOString())
+      .gt("created_at", new Date(Date.now() - STARTUP_WINDOW_MS).toISOString())
       .order("created_at", { ascending: true })
       .limit(BATCH_LIMIT);
 
     if (error) throw new Error(error.message);
-
-    let paid = 0;
-    for (const { payment_id } of data ?? []) {
-      try {
-        const result = await processPayment(payment_id);
-        if (result.status === "paid") paid++;
-      } catch (err) {
-        // PortOne/DB 일시 오류 → READY 그대로 두고 다음 주기에 다시 확인
-        console.error(`[Reconcile] ${payment_id} 확인 실패:`, err.message);
-      }
-    }
-    if (paid > 0) console.log(`[Reconcile] 웹훅 누락 결제 ${paid}건 복구`);
+    await reconcileRows(data ?? [], "startup");
   } catch (err) {
-    console.error("[Reconcile] 대사 실패:", err.message);
-  } finally {
-    running = false;
+    console.error("[Reconcile:startup] 대사 실패:", err.message);
   }
-};
-
-// 서버 시작 시 1회 + 5분마다
-export const startPaymentReconcile = () => {
-  reconcilePayments();
-  setInterval(reconcilePayments, INTERVAL_MS);
 };
