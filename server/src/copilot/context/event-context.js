@@ -30,9 +30,10 @@ export const makeDonationContext = async (roomName) => {
   return { count: recent.length, totalAmount, donors };
 };
 
-/** 시청자 급증 맥락: 지금 시청자 수와 직전 추세 */
+/** 시청자 급증·급감 맥락: 지금 시청자 수, 방향, 튄 정도 */
 export const makeViewerContext = (event) => ({
   current: event.value,
-  // 이벤트의 z, slope는 detector가 계산한 값
+  direction: event.direction, // "surge" | "drop" (decision.js가 판단)
+  // 이벤트의 z는 detector가 계산한 값 (급감이면 음수)
   surge: Number(event.z.toFixed(1)),
 });
