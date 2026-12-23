@@ -1,3 +1,5 @@
+import { isQuestion } from "../context/chat-context.js";
+
 const THRESHOLD = {
   question: 0.2,
   laughter: 0.3,
@@ -14,7 +16,8 @@ const chatContextRules = [
       brief: `질문이 빠르게 올라오는 중 , 대표 질문 한두 개 골라서 답변 하는 것이 바람직함`,
       requiresNickname: false,
       focusData: {
-        questions: c.originalMsg.filter((l) => l.includes("?") || /어요|나요|까요/.test(l)),
+        // questionRate와 같은 판별 함수 사용 (판단 기준과 목록 기준이 어긋나지 않도록)
+        questions: c.originalMsg.filter(isQuestion),
       },
     }),
     describe: (focusData) =>
@@ -79,8 +82,17 @@ const makeDonationIntention = (donation) => {
 };
 
 // 시청자 급증 시: 새로 들어온 사람들을 위한 인사와 상황 소개
+// 시청자 급감 시: 이탈을 늦추기 위한 화제 전환·참여 유도
 const makeViewerIntention = (viewer) => {
   if (!viewer) return null;
+  if (viewer.direction === "drop") {
+    return {
+      intention: "might want to re-engage leaving viewers",
+      brief: `시청자가 평소보다 빠르게 줄고 있음(현재 ${viewer.current}명). 화제를 바꾸거나 시청자에게 질문을 던져 참여를 유도하면 좋음.`,
+      requiresNickname: false,
+      focusData: {},
+    };
+  }
   return {
     intention: "might want to greet newcomers",
     brief: `시청자가 평소보다 빠르게 늘고 있음(현재 ${viewer.current}명). 새로 온 시청자에게 인사하고 지금 방송 내용을 한 줄로 소개하면 좋음.`,

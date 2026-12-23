@@ -35,7 +35,8 @@ export const createDetector = ({
     const slope = ema - prevEma; // 추세 방향 (양수면 상승, 음수면 하강)
 
     // 워밍업 전(첫 몇 틱)에는 기준선이 아직 없으므로 ready=false
-    return { z, ema, slope, ready: count > warmUp };
+    // delta: 평소(갱신 전 평균)보다 실제로 몇 개 많은지/적은지 — 개수가 작은 방송의 오탐을 거르는 데 쓴다
+    return { z, ema, slope, delta, ready: count > warmUp };
   };
 
   return update;
