@@ -65,10 +65,7 @@ export const createIngress = async (
   // }
   const ingress = await ingressClient.createIngress(ingressType, options);
   if (!ingress || !ingress.url || !ingress.streamKey) {
-    alert("잉그레스 객체가 잘 생성되지 않았음 ");
-    throw new Error("Failed to create Ingress");
+    throw new Error("Ingress 생성 실패: url 또는 streamKey가 없습니다.");
   }
-  console.log("다만든 잉그레스 객체는?", ingress);
   return ingress;
-  console.log("콘솔이 몇번찍히려냐 ???");
 };
