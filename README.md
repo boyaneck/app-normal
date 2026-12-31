@@ -1,4 +1,8 @@
 
+
+https://github.com/user-attachments/assets/5157cdab-5073-47e5-b8a8-c395e374fd32
+
+
 # ⚓ [appnormal](https://app-normal-btjb.vercel.app/)
   > **app + normal = abnormal**
    평범한 사람도 자신만의 특별한(abnormal) 순간을 실시간으로 공유하는 라이브 스트리밍 플랫폼   <br>
