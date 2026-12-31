@@ -1,6 +1,5 @@
 
 
-https://github.com/user-attachments/assets/5157cdab-5073-47e5-b8a8-c395e374fd32
 
 
 # ⚓ [appnormal](https://app-normal-btjb.vercel.app/)
